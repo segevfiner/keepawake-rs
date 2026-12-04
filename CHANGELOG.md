@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Updated deps.
 
+## Unreleased
+### Fixed
+- Linux: dropping a `KeepAwake` no longer panics when un-inhibiting the screensaver fails (for example when the session bus is gone at logout).
+
 ## v0.6.0 - 2025-10-10
 ### Added
 - Prebuilt binaries for more platforms.
