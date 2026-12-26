@@ -45,7 +45,7 @@ Select the flags you need: no power request is made by default, even when runnin
 
 Sleep requests are subject to OS policy and are not guarantees:
 
-- **Windows:** `--sleep` uses away mode, which is not supported on [Modern Standby] systems. On those systems, `--idle` should prevent idle sleep on AC power, but not explicit sleep or lid-close sleep. On battery, Windows ends its system-required request five minutes after the sleep timeout. This program does not use execution-required requests. See [PowerSetRequest remarks].
+- **Windows:** `--display` does not prevent idle sleep, and `--idle` does not keep the display on. Away mode (`--sleep`) also does not prevent idle sleep; combine it with `--idle` when needed. Away mode is not supported on [Modern Standby] systems. On those systems, `--idle` should prevent idle sleep on AC power, but not explicit sleep or lid-close sleep. On battery, Windows ends its system-required request five minutes after the sleep timeout. This program does not use execution-required requests. See [PowerSetRequest remarks].
 - **macOS:** `--sleep` is effective only on AC power. Sleep may still occur in exceptional conditions.
 - **Linux:** `--idle` and `--sleep` use systemd-logind inhibitors, which can be overridden. Desktop behavior varies: on GNOME, `--idle` alone may not prevent automatic suspend; `--sleep` can also inhibit suspend. Lid-close behavior depends on configuration; when logind handles the lid, it ignores sleep inhibitors by default.
 
