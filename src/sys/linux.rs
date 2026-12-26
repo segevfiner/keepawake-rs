@@ -122,7 +122,10 @@ impl Drop for KeepAwake {
     fn drop(&mut self) {
         if self.options.display {
             if let (Some(p), Some(cookie)) = (self.screensaver_proxy.as_ref(), self.cookie) {
-                p.un_inhibit(cookie).unwrap()
+                // Drop must not panic: the session bus or the screensaver service may already
+                // be gone (logout, crashed service), and a panic here aborts if the thread is
+                // already unwinding. The login1 inhibitor fds are released when they close.
+                let _ = p.un_inhibit(cookie);
             }
         }
     }
