@@ -35,6 +35,23 @@ Options:
 
 See [docs.rs/keepawake](https://docs.rs/keepawake) for library crate documentation and usage.
 
+### Power requests
+
+- `--display` requests that the display stay on.
+- `--idle` requests that the system not sleep due to inactivity.
+- `--sleep` requests protection against system sleep, including explicit sleep where supported.
+
+Select the flags you need: no power request is made by default, even when running a command. Flags make separate requests, though their effects may overlap depending on the OS. For example, `keepawake --idle COMMAND` keeps the request active until the command exits.
+
+Sleep requests are subject to OS policy and are not guarantees:
+
+- **Windows:** `--sleep` uses away mode, which is not supported on [Modern Standby] systems. On those systems, `--idle` should prevent idle sleep on AC power, but not explicit sleep or lid-close sleep. On battery, system and execution requests expire five minutes after the sleep timeout. See [PowerSetRequest remarks].
+- **macOS:** `--sleep` is effective only on AC power. Sleep may still occur in exceptional conditions.
+- **Linux:** `--idle` and `--sleep` use systemd-logind inhibitors, which can be overridden. Lid-close behavior depends on configuration; when logind handles the lid, it ignores sleep inhibitors by default.
+
+[Modern Standby]: https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/modern-standby
+[PowerSetRequest remarks]: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-powersetrequest#remarks
+
 ## Installation
 
 ### Cargo
@@ -75,15 +92,10 @@ See the generated header file for details on the API. See [cargo-c] for futher d
 | idle          | `ES_SYSTEM_REQUIRED`        | `PreventUserIdleSystemSleep`    | `org.freedesktop.login1.Manager.Inhibit("idle")`            |
 | sleep         | `ES_AWAYMODE_REQUIRED`      | `PreventSystemSleep`            | `org.freedesktop.login1.Manager.Inhibit("sleep")`           |
 
-`idle` prevents the system from going to sleep on an idle timer, while `sleep` tries to prevent the system from going to sleep explicitly by the user (Whether `sleep` also prevents idle sleep varies by OS). `sleep` is restricted and will only work under certain conditions, most notably, the computer must be on AC power (AKA plugged in, not on battery), and is not allowed on Windows on any computer that has modern standby on (Which is unfortunate as modern standby is also used in laptops not only in handheld mobile devices).
-
 [`SetThreadExecutionState`]: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-setthreadexecutionstate
 [`IOPMAssertionCreateWithName`]: https://developer.apple.com/documentation/iokit/1557134-iopmassertioncreatewithname
 [`org.freedesktop.ScreenSaver`]: https://people.freedesktop.org/~hadess/idle-inhibition-spec/re01.html
 [systemd Inhibitor Locks]: https://www.freedesktop.org/wiki/Software/systemd/inhibit/
-
-## Notes
-Preventing the computer from explicitly sleeping, and/or by closing the lid, is often restricted in various ways by the OS, e.g. Only on AC power, not in any PC running Windows with [Modern Standby](https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/modern-standby). Also note that Modern Standby ignores/terminates power requests on DC (Battery) power, [PowerSetRequest - Remarks](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-powersetrequest#remarks).
 
 ## License
 MIT License.
