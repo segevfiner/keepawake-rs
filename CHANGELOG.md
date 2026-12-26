@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+### Added
+- Wayland display inhibition on Linux: when a Wayland display is available and the compositor advertises both `zwp_idle_inhibit_manager_v1` and `zwlr_layer_shell_v1`, `-d`/`Builder::display(true)` now prefer a Wayland idle inhibitor on a mapped 1×1 background layer surface. This targets Sway 1.11+ (verified live on Sway 1.12), where it stops `swayidle` timeouts that the previous ScreenSaver-only mechanism could not affect because Sway provides no `org.freedesktop.ScreenSaver` service. On other Wayland sessions without the required protocols the mechanism is not promised.
+- `org.freedesktop.ScreenSaver` D-Bus display inhibition remains as the fallback when Wayland is unavailable or fails; the two display mechanisms are never both engaged for one request.
+
+### Changed
+- The public Linux system error type is unchanged (`keepawake::SystemError` remains a plain `zbus::Error` alias, as before); Wayland failures and aggregated per-mechanism acquisition failures are rendered into that same type as message-carrying errors naming each failed mechanism and its cause. The crate-level `Error::System` wrapper and the C API's null-on-failure convention are unchanged.
+- Combined-flag failure behaviour on Linux: every requested mechanism is now attempted even if an earlier one fails, and creation is all-or-nothing — if any requested mechanism ultimately fails, everything acquired is released, no partially-effective value is returned, the command is not run, and the error identifies each failed mechanism with its cause (display reports both the Wayland and ScreenSaver causes when both were tried).
+- Documented, unchanged `-i` semantics: idle inhibition still uses a logind inhibitor lock and only suppresses `swayidle` configurations containing a logind event; timeout-only `swayidle` setups ignore `-i` (use `-d` there). Also documented: the Sway 1.11+ floor, the session-lock and already-idle caveats, and that compositor disconnect ends Wayland inhibition silently with no callback API.
+
 ## v0.6.1 - 2026-08-21
 ### Changed
 - Updated deps.
