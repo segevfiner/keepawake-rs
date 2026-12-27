@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
+### Added
+- Linux: display inhibition now prefers Wayland idle-inhibit (`zwp_idle_inhibit_manager_v1` on a mapped `wlr-layer-shell` background surface, targeting Sway 1.11+) and falls back to `org.freedesktop.ScreenSaver` when Wayland is unavailable or fails. The two display mechanisms are never both engaged.
+
 ### Fixed
 - Linux: dropping a `KeepAwake` no longer panics when un-inhibiting the screensaver fails (for example when the session bus is gone at logout).
 

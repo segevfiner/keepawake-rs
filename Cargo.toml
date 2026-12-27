@@ -52,6 +52,19 @@ features = [
 
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus = "5.3.0"
+# Wayland display inhibition (ticket 02). Versions pinned to the newest
+# releases whose rust-version is <= the crate MSRV (1.69); see the MSRV
+# decision recorded for ticket 02. Upper bounds exclude the first
+# MSRV-breaking releases (0.31.13/0.32.11/0.3.11 need newer rustc).
+rustix = { version = "1", features = ["fs", "event"] }
+wayland-client = { version = ">=0.31.12, <0.31.13", features = ["log"] }
+# Direct dep only to enable `log` on the shared backend instance: without
+# it, wayland-backend eprintln!s connection errors (e.g. Broken pipe when
+# the compositor disconnects) unconditionally. With `log`, those go to the
+# log facade and are silent unless the application installs a logger.
+wayland-backend = { version = ">=0.3.12, <0.3.13", features = ["log"] }
+wayland-protocols = { version = ">=0.32.10, <0.32.11", features = ["client", "unstable"] }
+wayland-protocols-wlr = { version = ">=0.3.10, <0.3.11", features = ["client"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-core-foundation = { version = "0.3.2", features = ["CFString"] }

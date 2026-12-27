@@ -77,6 +77,8 @@ See the generated header file for details on the API. See [cargo-c] for futher d
 
 `idle` prevents the system from going to sleep on an idle timer, while `sleep` tries to prevent the system from going to sleep explicitly by the user (Whether `sleep` also prevents idle sleep varies by OS). `sleep` is restricted and will only work under certain conditions, most notably, the computer must be on AC power (AKA plugged in, not on battery), and is not allowed on Windows on any computer that has modern standby on (Which is unfortunate as modern standby is also used in laptops not only in handheld mobile devices).
 
+On Linux, display inhibition prefers the Wayland idle-inhibit protocol (`zwp_idle_inhibit_manager_v1` on a mapped `wlr-layer-shell` background surface; targeting Sway 1.11+) when `WAYLAND_DISPLAY` is set and the compositor advertises both protocols. If Wayland setup fails, it falls back to `org.freedesktop.ScreenSaver`. The two display mechanisms are never both engaged.
+
 [`SetThreadExecutionState`]: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-setthreadexecutionstate
 [`IOPMAssertionCreateWithName`]: https://developer.apple.com/documentation/iokit/1557134-iopmassertioncreatewithname
 [`org.freedesktop.ScreenSaver`]: https://people.freedesktop.org/~hadess/idle-inhibition-spec/re01.html

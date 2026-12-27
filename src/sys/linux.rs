@@ -11,6 +11,8 @@ use zbus::{blocking::Connection, proxy};
 
 use crate::Options;
 
+mod wayland;
+
 pub type Error = zbus::Error;
 
 #[proxy(
@@ -44,6 +46,7 @@ pub struct KeepAwake {
     session_conn: Option<Connection>,
     screensaver_proxy: Option<ScreenSaverProxyBlocking<'static>>,
     cookie: Option<u32>,
+    wayland: Option<wayland::WaylandHandle>,
 
     system_conn: Option<Connection>,
     manager_proxy: Option<ManagerProxyBlocking<'static>>,
@@ -59,6 +62,7 @@ impl KeepAwake {
             session_conn: None,
             screensaver_proxy: None,
             cookie: None,
+            wayland: None,
 
             system_conn: None,
             manager_proxy: None,
@@ -71,16 +75,20 @@ impl KeepAwake {
 
     fn set(&mut self) -> Result<(), zbus::Error> {
         self.cookie = if self.options.display {
-            self.session_conn = Some(Connection::session()?);
-            self.screensaver_proxy = Some(ScreenSaverProxyBlocking::new(
-                self.session_conn.as_ref().unwrap(),
-            )?);
-            Some(
-                self.screensaver_proxy
-                    .as_ref()
-                    .unwrap()
-                    .inhibit(&self.options.app_reverse_domain, &self.options.reason)?,
-            )
+            match wayland::acquire() {
+                Ok(handle) => {
+                    self.wayland = Some(handle);
+                    None
+                }
+                Err(wayland_err) => match self.inhibit_screensaver() {
+                    Ok(cookie) => Some(cookie),
+                    Err(screensaver_err) => {
+                        return Err(zbus::Error::Failure(format!(
+                            "display: {wayland_err}; {screensaver_err}"
+                        )));
+                    }
+                },
+            }
         } else {
             None
         };
@@ -115,6 +123,17 @@ impl KeepAwake {
         };
 
         Ok(())
+    }
+
+    fn inhibit_screensaver(&mut self) -> Result<u32, zbus::Error> {
+        self.session_conn = Some(Connection::session()?);
+        self.screensaver_proxy = Some(ScreenSaverProxyBlocking::new(
+            self.session_conn.as_ref().unwrap(),
+        )?);
+        self.screensaver_proxy
+            .as_ref()
+            .unwrap()
+            .inhibit(&self.options.app_reverse_domain, &self.options.reason)
     }
 }
 
