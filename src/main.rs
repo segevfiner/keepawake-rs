@@ -2,6 +2,7 @@ use std::{
     io,
     process::{self, Command},
     sync::mpsc::channel,
+    thread,
 };
 
 use anyhow::Result;
@@ -13,6 +14,11 @@ use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
 use keepawake::Builder;
 
 shadow!(build);
+
+enum Event {
+    Signal,
+    ProcessExited,
+}
 
 #[derive(Parser)]
 #[command(author, version, long_version = build::CLAP_LONG_VERSION, about, long_about = None,
@@ -53,9 +59,13 @@ fn main() -> Result<()> {
     }
 
     let (tx, rx) = channel();
+    let signal_tx = tx.clone();
 
-    ctrlc::set_handler(move || tx.send(()).expect("Could not send signal on channel."))
-        .expect("Error setting Ctrl-C handler");
+    ctrlc::set_handler(move || {
+        // The receiver may already have been dropped during shutdown.
+        let _ = signal_tx.send(Event::Signal);
+    })
+    .expect("Error setting Ctrl-C handler");
 
     let exit_code = {
         let _awake = Builder::default()
@@ -73,19 +83,27 @@ fn main() -> Result<()> {
                 .code()
                 .unwrap_or(128)
         } else if let Some(pid) = cli.wait {
-            let pid = Pid::from_u32(pid);
-            let mut system = System::new();
-            system.refresh_processes_specifics(
-                ProcessesToUpdate::Some(&[pid]),
-                true,
-                ProcessRefreshKind::nothing(),
-            );
+            thread::spawn(move || {
+                let pid = Pid::from_u32(pid);
+                let mut system = System::new();
+                system.refresh_processes_specifics(
+                    ProcessesToUpdate::Some(&[pid]),
+                    true,
+                    ProcessRefreshKind::nothing(),
+                );
 
-            if let Some(process) = system.process(pid) {
-                process.wait();
+                if let Some(process) = system.process(pid) {
+                    process.wait();
+                }
+
+                // A signal may have caused the receiver to be dropped already.
+                let _ = tx.send(Event::ProcessExited);
+            });
+
+            match rx.recv().expect("Could not receive from channel.") {
+                Event::Signal => 130,
+                Event::ProcessExited => 0,
             }
-
-            0
         } else {
             rx.recv().expect("Could not receive from channel.");
             130

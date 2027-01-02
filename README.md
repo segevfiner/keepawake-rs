@@ -43,6 +43,8 @@ See [docs.rs/keepawake](https://docs.rs/keepawake) for library crate documentati
 
 Select the flags you need: no power request is made by default, even when running a command. Flags make separate requests, though their effects may overlap depending on the OS. For example, `keepawake --idle COMMAND` keeps the request active until the command exits.
 
+When using `-w`, Ctrl-C or a termination signal stops waiting without terminating the target process.
+
 Sleep requests are subject to OS policy and are not guarantees:
 
 - **Windows:** `--display` does not prevent idle sleep, and `--idle` does not keep the display on. Away mode (`--sleep`) also does not prevent idle sleep; combine it with `--idle` when needed. Away mode is not supported on [Modern Standby] systems. On those systems, `--idle` should prevent idle sleep on AC power, but not explicit sleep or lid-close sleep. On battery, Windows ends its system-required request five minutes after the sleep timeout. This program does not use execution-required requests. See [PowerSetRequest remarks].

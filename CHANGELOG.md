@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Linux: dropping a `KeepAwake` no longer panics when un-inhibiting the screensaver fails (for example when the session bus is gone at logout).
 
+### Changed
+- PID wait mode (`-w <PID>`) can now be interrupted by Ctrl-C or termination signals without terminating the target process.
+
 ## v0.6.1 - 2026-08-21
 ### Changed
 - Updated deps.
