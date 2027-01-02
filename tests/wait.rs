@@ -1,10 +1,13 @@
-#![cfg(all(unix, feature = "bin"))]
+#![cfg(all(feature = "bin", any(unix, windows)))]
 
 use std::{
     process::{Child, Command, ExitStatus, Stdio},
     thread,
     time::{Duration, Instant},
 };
+
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
 
 struct TestProcess(Child);
 
@@ -16,12 +19,39 @@ impl Drop for TestProcess {
 }
 
 fn target() -> TestProcess {
-    TestProcess(Command::new("sleep").arg("30").spawn().unwrap())
+    #[cfg(unix)]
+    {
+        TestProcess(Command::new("sleep").arg("30").spawn().unwrap())
+    }
+
+    #[cfg(windows)]
+    {
+        const CREATE_NEW_PROCESS_GROUP: u32 = 0x00000200;
+        TestProcess(
+            Command::new("ping")
+                .args(["127.0.0.1", "-n", "30"])
+                .creation_flags(CREATE_NEW_PROCESS_GROUP)
+                .stdout(Stdio::null())
+                .spawn()
+                .unwrap(),
+        )
+    }
 }
 
 fn waiter(pid: u32) -> TestProcess {
+    #[cfg(unix)]
+    let mut command = Command::new(env!("CARGO_BIN_EXE_keepawake"));
+
+    #[cfg(windows)]
+    let mut command = {
+        const CREATE_NEW_PROCESS_GROUP: u32 = 0x00000200;
+        let mut command = Command::new(env!("CARGO_BIN_EXE_keepawake"));
+        command.creation_flags(CREATE_NEW_PROCESS_GROUP);
+        command
+    };
+
     TestProcess(
-        Command::new(env!("CARGO_BIN_EXE_keepawake"))
+        command
             .arg("-w")
             .arg(pid.to_string())
             .stdout(Stdio::null())
@@ -30,6 +60,7 @@ fn waiter(pid: u32) -> TestProcess {
     )
 }
 
+#[cfg(unix)]
 fn signal(process: &Child, signal: &str) {
     assert!(Command::new("kill")
         .args(["-s", signal, &process.id().to_string()])
@@ -66,6 +97,7 @@ fn wait_exits_when_target_does_not_exist() {
     assert!(wait_for_exit(&mut waiter.0).success());
 }
 
+#[cfg(unix)]
 #[test]
 fn termination_signals_interrupt_wait_but_ignored_signals_do_not() {
     for termination_signal in ["INT", "TERM"] {
